@@ -1,0 +1,5 @@
+rootProject.name = 'banglapin'
+
+include 'banglapin-core'
+include 'banglapin-cli'
+include 'banglapin-web'

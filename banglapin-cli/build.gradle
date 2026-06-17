@@ -1,0 +1,24 @@
+plugins {
+    id 'application'
+    id 'com.gradleup.shadow' version '9.0.0-beta15'
+}
+
+dependencies {
+    implementation project(':banglapin-core')
+    implementation 'info.picocli:picocli:4.7.7'
+    annotationProcessor 'info.picocli:picocli-codegen:4.7.7'
+}
+
+application {
+    mainClass = 'io.banglapin.cli.BanglaPinCli'
+}
+
+shadowJar {
+    archiveBaseName = 'banglapin-cli'
+    archiveClassifier = 'all'
+}
+
+// Ensure dist tasks depend on shadowJar
+tasks.named('distTar') { dependsOn shadowJar }
+tasks.named('distZip') { dependsOn shadowJar }
+tasks.named('startScripts') { dependsOn shadowJar }

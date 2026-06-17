@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BanglaPIN - Address Code for Bangladesh</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+    <div id="sidebar">
+        <h1>BanglaPIN</h1>
+        <p class="subtitle">Address Code for Bangladesh</p>
+
+        <div class="section">
+            <label for="code-input">Lookup Code</label>
+            <div class="input-row">
+                <input type="text" id="code-input" placeholder="BD-XXX-XXXX" />
+                <button id="decode-btn">Go</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <label>Or click the map to encode a location</label>
+        </div>
+
+        <div id="result" class="section hidden">
+            <div class="result-row">
+                <span class="label">Code</span>
+                <span id="result-code" class="value code"></span>
+            </div>
+            <div class="result-row">
+                <span class="label">Center</span>
+                <span id="result-center" class="value"></span>
+            </div>
+            <div class="result-row">
+                <span class="label">Cell size</span>
+                <span id="result-size" class="value"></span>
+            </div>
+            <button id="neighbors-btn">Show Neighbors</button>
+        </div>
+    </div>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
