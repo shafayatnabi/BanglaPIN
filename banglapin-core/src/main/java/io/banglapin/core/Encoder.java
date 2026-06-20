@@ -18,16 +18,13 @@ final class Encoder {
         double normLat = (latitude - Constants.MIN_LAT) / Constants.LAT_RANGE;
         double normLng = (longitude - Constants.MIN_LNG) / Constants.LNG_RANGE;
 
-        // Clamp to [0, 1) to handle exact MAX boundary
-        normLat = Math.min(normLat, 1.0 - 1e-10);
-        normLng = Math.min(normLng, 1.0 - 1e-10);
+        // Clamp to valid range to handle exact MAX boundary
+        int latIdx = Math.min((int) (normLat * Constants.LAT_DIVISIONS), Constants.LAT_DIVISIONS - 1);
+        int lngIdx = Math.min((int) (normLng * Constants.LNG_DIVISIONS), Constants.LNG_DIVISIONS - 1);
 
-        int latIdx = (int) (normLat * Constants.LAT_DIVISIONS);
-        int lngIdx = (int) (normLng * Constants.LNG_DIVISIONS);
+        long index = (long) latIdx * Constants.LNG_DIVISIONS + lngIdx;
 
-        long morton = MortonCode.interleave(latIdx, lngIdx);
-
-        return format(mortonToChars(morton));
+        return format(indexToChars(index));
     }
 
     private static void validateBounds(double lat, double lng) {
@@ -37,11 +34,11 @@ final class Encoder {
         }
     }
 
-    private static char[] mortonToChars(long morton) {
+    private static char[] indexToChars(long index) {
         char[] chars = new char[Constants.CODE_LENGTH];
         for (int i = Constants.CODE_LENGTH - 1; i >= 0; i--) {
-            chars[i] = CharSet.encode((int) (morton & 0x1F));
-            morton >>>= 5;
+            chars[i] = CharSet.encode((int) (index % 32));
+            index /= 32;
         }
         return chars;
     }

@@ -21,27 +21,27 @@ public final class Constants {
     /** Longitude range in degrees. */
     public static final double LNG_RANGE = MAX_LNG - MIN_LNG; // 5.00
 
-    /** Number of bits used to encode latitude. */
-    public static final int LAT_BITS = 18;
-    /** Number of bits used to encode longitude. */
-    public static final int LNG_BITS = 17;
-    /** Total bits in the Morton code. */
-    public static final int TOTAL_BITS = LAT_BITS + LNG_BITS; // 35
+    /** Approximate meters per degree of latitude. */
+    public static final double METERS_PER_DEG_LAT = 111_320.0;
 
-    /** Number of latitude grid divisions (2^18 = 262144). */
-    public static final int LAT_DIVISIONS = 1 << LAT_BITS;
-    /** Number of longitude grid divisions (2^17 = 131072). */
-    public static final int LNG_DIVISIONS = 1 << LNG_BITS;
+    /** Approximate meters per degree of longitude at mid-Bangladesh (~23.625°N). */
+    public static final double METERS_PER_DEG_LNG_AT_MID = 111_320.0 * Math.cos(Math.toRadians(23.625));
 
-    /** Number of base-32 characters in the encoded portion (35 / 5 = 7). */
+    /** Target cell size in meters. */
+    public static final double CELL_SIZE_METERS = 4.0;
+
+    /** Number of latitude grid divisions for ~4m cells. */
+    public static final int LAT_DIVISIONS = (int) Math.ceil(LAT_RANGE * METERS_PER_DEG_LAT / CELL_SIZE_METERS);
+
+    /** Number of longitude grid divisions for ~4m cells at mid-latitude. */
+    public static final int LNG_DIVISIONS = (int) Math.ceil(LNG_RANGE * METERS_PER_DEG_LNG_AT_MID / CELL_SIZE_METERS);
+
+    /** Maximum linear index (LAT_DIVISIONS * LNG_DIVISIONS - 1). */
+    public static final long MAX_INDEX = (long) LAT_DIVISIONS * LNG_DIVISIONS - 1;
+
+    /** Number of base-32 characters in the encoded portion. */
     public static final int CODE_LENGTH = 7;
 
     /** Country prefix for formatted codes. */
     public static final String PREFIX = "BD";
-
-    /** Approximate meters per degree of latitude. */
-    public static final double METERS_PER_DEG_LAT = 111_320.0;
-
-    /** Approximate meters per degree of longitude at mid-Bangladesh (~23.5°N). */
-    public static final double METERS_PER_DEG_LNG_AT_MID = 111_320.0 * Math.cos(Math.toRadians(23.625));
 }

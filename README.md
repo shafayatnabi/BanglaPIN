@@ -1,6 +1,6 @@
 # BanglaPIN
 
-Open-source address code system for Bangladesh. Every ~3m x ~4m area of the country gets a unique, short code like `BD-M1T-GSN5`.
+Open-source address code system for Bangladesh. Every ~4m x 4m area of the country gets a unique, short code like `BD-APE-KRBH`.
 
 Inspired by India's [DigiPIN](https://www.indiapost.gov.in/VAS/Pages/digipin.aspx).
 
@@ -10,15 +10,15 @@ Many areas in Bangladesh — especially rural and informal settlements — lack 
 
 ## How It Works
 
-BanglaPIN encodes latitude/longitude coordinates into a 7-character [Crockford Base-32](https://www.crockford.com/base32.html) string using [Morton (Z-order) curve](https://en.wikipedia.org/wiki/Z-order_curve) bit interleaving.
+BanglaPIN encodes latitude/longitude coordinates into a 7-character [Crockford Base-32](https://www.crockford.com/base32.html) string using a linear grid encoding.
 
 ```
-  23.8103°N, 90.4125°E  →  BD-M1T-GSN5
+  23.7387°N, 90.3950°E  →  BD-APE-KRBH
 ```
 
 | Property | Value |
 |----------|-------|
-| Grid cell size | ~2.65m x ~3.89m |
+| Grid cell size | ~4m x 4m |
 | Code format | `BD-XXX-XXXX` |
 | Character set | `0-9 A-H J K M N P-T V-Z` (no I, L, O, U) |
 | Coverage | Bangladesh + ~20km buffer zone |
@@ -35,12 +35,12 @@ Codes are **case-insensitive** and handle typo aliases: `O`→`0`, `I`/`L`→`1`
 ./gradlew build
 
 # Encode a location
-java -jar banglapin-cli/build/libs/banglapin-cli-0.1.0-SNAPSHOT-all.jar encode 23.8103 90.4125
-# BD-M1T-GSN5
+java -jar banglapin-cli/build/libs/banglapin-cli-0.1.0-SNAPSHOT-all.jar encode 23.7387 90.3950
+# BD-APE-KRBH
 
 # Decode a code
-java -jar banglapin-cli/build/libs/banglapin-cli-0.1.0-SNAPSHOT-all.jar decode BD-M1T-GSN5
-# 23.810311, 90.412487
+java -jar banglapin-cli/build/libs/banglapin-cli-0.1.0-SNAPSHOT-all.jar decode BD-APE-KRBH
+# 23.738718, 90.395020
 ```
 
 ## Library Usage
@@ -49,25 +49,24 @@ java -jar banglapin-cli/build/libs/banglapin-cli-0.1.0-SNAPSHOT-all.jar decode B
 import io.banglapin.core.*;
 
 // Encode
-String code = BanglaPIN.encode(23.8103, 90.4125);
-// "BD-M1T-GSN5"
+String code = BanglaPIN.encode(23.7387, 90.3950);
+// "BD-APE-KRBH"
 
 // Decode to center point
-LatLng center = BanglaPIN.decode("BD-M1T-GSN5");
-// 23.810311, 90.412487
+LatLng center = BanglaPIN.decode("BD-APE-KRBH");
 
 // Decode to bounding box
-BoundingBox bounds = BanglaPIN.decodeBounds("BD-M1T-GSN5");
+BoundingBox bounds = BanglaPIN.decodeBounds("BD-APE-KRBH");
 
 // Validate
-BanglaPIN.isValid("BD-M1T-GSN5"); // true
+BanglaPIN.isValid("BD-APE-KRBH"); // true
 BanglaPIN.isValid("INVALID");      // false
 
 // Get 8 neighboring cells
-List<String> neighbors = BanglaPIN.neighbors("BD-M1T-GSN5");
+List<String> neighbors = BanglaPIN.neighbors("BD-APE-KRBH");
 
 // Full cell info
-GridCell cell = BanglaPIN.info("BD-M1T-GSN5");
+GridCell cell = BanglaPIN.info("BD-APE-KRBH");
 ```
 
 ## CLI
@@ -104,16 +103,16 @@ banglapin/
 
 | Location | Coordinates | BanglaPIN |
 |----------|------------|-----------|
-| Dhaka (Motijheel) | 23.7104, 90.4074 | `BD-M0T-5AZP` |
-| Chittagong (GEC) | 22.3569, 91.7832 | `BD-D5N-0QZN` |
-| Cox's Bazar (Beach) | 21.4272, 92.0058 | `BD-73J-ZY67` |
+| Dhaka (Shahbag) | 23.7387, 90.3950 | `BD-APE-KRBH` |
+| Chittagong (GEC) | 22.3569, 91.7832 | `BD-64B-2YXM` |
+| Cox's Bazar (Beach) | 21.4272, 92.0058 | `BD-321-CZZ0` |
 
 ## Algorithm
 
 1. Validate coordinates are within Bangladesh's bounding box (20.50–26.75°N, 87.75–92.75°E)
 2. Normalize to `[0, 1)` within the bounding box
-3. Quantize to grid indices: 2^18 latitude divisions, 2^17 longitude divisions
-4. Interleave bits using Morton Z-order curve (35 bits total)
+3. Quantize to grid indices (~174K latitude divisions, ~128K longitude divisions) for ~4m cells
+4. Compute linear index: `latIdx × LNG_DIVISIONS + lngIdx`
 5. Encode as 7 Crockford Base-32 characters
 6. Format as `BD-XXX-XXXX`
 

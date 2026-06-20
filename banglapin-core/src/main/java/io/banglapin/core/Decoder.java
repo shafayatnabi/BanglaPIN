@@ -11,10 +11,9 @@ final class Decoder {
      * Decode a BanglaPIN code to the center of its grid cell.
      */
     static LatLng decode(String code) {
-        long morton = parse(code);
-        int[] indices = MortonCode.deinterleave(morton);
-        int latIdx = indices[0];
-        int lngIdx = indices[1];
+        long index = parse(code);
+        int latIdx = (int) (index / Constants.LNG_DIVISIONS);
+        int lngIdx = (int) (index % Constants.LNG_DIVISIONS);
 
         double lat = Constants.MIN_LAT + (latIdx + 0.5) * Constants.LAT_RANGE / Constants.LAT_DIVISIONS;
         double lng = Constants.MIN_LNG + (lngIdx + 0.5) * Constants.LNG_RANGE / Constants.LNG_DIVISIONS;
@@ -26,10 +25,9 @@ final class Decoder {
      * Decode a BanglaPIN code to its grid cell bounding box.
      */
     static BoundingBox decodeBounds(String code) {
-        long morton = parse(code);
-        int[] indices = MortonCode.deinterleave(morton);
-        int latIdx = indices[0];
-        int lngIdx = indices[1];
+        long index = parse(code);
+        int latIdx = (int) (index / Constants.LNG_DIVISIONS);
+        int lngIdx = (int) (index % Constants.LNG_DIVISIONS);
 
         double latStep = Constants.LAT_RANGE / Constants.LAT_DIVISIONS;
         double lngStep = Constants.LNG_RANGE / Constants.LNG_DIVISIONS;
@@ -43,9 +41,9 @@ final class Decoder {
     }
 
     /**
-     * Parse and normalize a BanglaPIN code string to its Morton value.
+     * Parse and normalize a BanglaPIN code string to its linear index.
      *
-     * @throws ValidationException if the code is malformed
+     * @throws ValidationException if the code is malformed or out of range
      */
     static long parse(String code) {
         String raw = normalize(code);
@@ -56,12 +54,16 @@ final class Decoder {
                             + " encoding characters, got " + raw.length());
         }
 
-        long morton = 0;
+        long index = 0;
         for (int i = 0; i < raw.length(); i++) {
-            morton = (morton << 5) | CharSet.decode(raw.charAt(i));
+            index = index * 32 + CharSet.decode(raw.charAt(i));
         }
 
-        return morton;
+        if (index > Constants.MAX_INDEX) {
+            throw new ValidationException("BanglaPIN code is out of valid range");
+        }
+
+        return index;
     }
 
     /**

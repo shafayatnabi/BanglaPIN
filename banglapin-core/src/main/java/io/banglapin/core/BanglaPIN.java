@@ -7,19 +7,14 @@ import java.util.List;
  * BanglaPIN — Open-source address code system for Bangladesh.
  *
  * <p>Encodes any location within Bangladesh (and a small buffer zone) into a
- * short, memorable code like {@code BD-4HN-QR7T}. Each code represents a
- * ~2.65m × ~3.85m grid cell (well within 5m × 5m precision).
+ * short, memorable code like {@code BD-XXX-XXXX}. Each code represents a
+ * ~4m × 4m grid cell.
  *
  * <p>Usage:
  * <pre>{@code
- * // Encode coordinates to a BanglaPIN code
  * String code = BanglaPIN.encode(23.8103, 90.4125);
- *
- * // Decode a code back to coordinates
- * LatLng center = BanglaPIN.decode("BD-4HN-QR7T");
- *
- * // Get the grid cell bounding box
- * BoundingBox bounds = BanglaPIN.decodeBounds("BD-4HN-QR7T");
+ * LatLng center = BanglaPIN.decode(code);
+ * BoundingBox bounds = BanglaPIN.decodeBounds(code);
  * }</pre>
  */
 public final class BanglaPIN {
@@ -31,7 +26,7 @@ public final class BanglaPIN {
      *
      * @param latitude  WGS84 latitude (20.50 to 26.75)
      * @param longitude WGS84 longitude (87.75 to 92.75)
-     * @return formatted code like "BD-4HN-QR7T"
+     * @return formatted code like "BD-XXX-XXXX"
      * @throws OutOfBoundsException if coordinates are outside the coverage area
      */
     public static String encode(double latitude, double longitude) {
@@ -41,7 +36,7 @@ public final class BanglaPIN {
     /**
      * Decode a BanglaPIN code to the center point of its grid cell.
      *
-     * @param code a BanglaPIN code (e.g., "BD-4HN-QR7T", "4HNQR7T", "bd-4hn-qr7t")
+     * @param code a BanglaPIN code
      * @return center coordinates of the grid cell
      * @throws ValidationException if the code is malformed
      */
@@ -84,10 +79,9 @@ public final class BanglaPIN {
      * @throws ValidationException if the code is malformed
      */
     public static List<String> neighbors(String code) {
-        long morton = Decoder.parse(code);
-        int[] indices = MortonCode.deinterleave(morton);
-        int latIdx = indices[0];
-        int lngIdx = indices[1];
+        long index = Decoder.parse(code);
+        int latIdx = (int) (index / Constants.LNG_DIVISIONS);
+        int lngIdx = (int) (index % Constants.LNG_DIVISIONS);
 
         int[][] offsets = {
                 {1, 0}, {1, 1}, {0, 1}, {-1, 1},
@@ -100,8 +94,8 @@ public final class BanglaPIN {
             int nLng = lngIdx + offset[1];
             if (nLat >= 0 && nLat < Constants.LAT_DIVISIONS
                     && nLng >= 0 && nLng < Constants.LNG_DIVISIONS) {
-                long nMorton = MortonCode.interleave(nLat, nLng);
-                result.add(mortonToFormatted(nMorton));
+                long nIndex = (long) nLat * Constants.LNG_DIVISIONS + nLng;
+                result.add(indexToFormatted(nIndex));
             }
         }
         return result;
@@ -115,9 +109,8 @@ public final class BanglaPIN {
      * @throws ValidationException if the code is malformed
      */
     public static GridCell info(String code) {
-        // Re-encode to get normalized formatted code
-        long morton = Decoder.parse(code);
-        String normalized = mortonToFormatted(morton);
+        long index = Decoder.parse(code);
+        String normalized = indexToFormatted(index);
         BoundingBox bounds = Decoder.decodeBounds(code);
         LatLng center = bounds.center();
 
@@ -138,15 +131,15 @@ public final class BanglaPIN {
      * @throws ValidationException if the code is malformed
      */
     public static String normalize(String code) {
-        long morton = Decoder.parse(code);
-        return mortonToFormatted(morton);
+        long index = Decoder.parse(code);
+        return indexToFormatted(index);
     }
 
-    private static String mortonToFormatted(long morton) {
+    private static String indexToFormatted(long index) {
         char[] chars = new char[Constants.CODE_LENGTH];
         for (int i = Constants.CODE_LENGTH - 1; i >= 0; i--) {
-            chars[i] = CharSet.encode((int) (morton & 0x1F));
-            morton >>>= 5;
+            chars[i] = CharSet.encode((int) (index % 32));
+            index /= 32;
         }
         StringBuilder sb = new StringBuilder(12);
         sb.append(Constants.PREFIX).append('-');
